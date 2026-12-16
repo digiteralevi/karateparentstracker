@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karate Parents - Project & Contribution Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar for project tabs */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-red-700 via-red-600 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/15 p-2.5 rounded-xl backdrop-blur-sm border border-white/20 text-2xl">
+                    🥋
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight leading-tight">Karate Parents Club</h1>
+                    <p class="text-xs text-red-100 font-medium flex items-center gap-1.5">
+                        <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="syncStatusText">Kumokonekta sa cloud...</span>
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Role Toggle / Admin Lock Button -->
+                <button onclick="handleRoleButtonClick()" id="roleToggleBtn" class="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs px-3 py-2.5 rounded-xl transition active:scale-95 flex items-center gap-1.5">
+                    <span>👀</span> <span id="roleBtnLabel">Member View</span>
+                </button>
+                <!-- Admin Only: New Project Button -->
+                <button onclick="openNewProjectModal()" id="newProjectBtn" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-md transition active:scale-95 items-center gap-1.5">
+                    <span class="text-base leading-none">+</span> <span class="hidden sm:inline">Bagong Project</span><span class="sm:hidden">Project</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Project Selector Tabs -->
+        <div class="bg-slate-900/40 backdrop-blur-md border-t border-white/10">
+            <div id="projectTabs" class="max-w-4xl mx-auto px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+                <!-- Tabs injected by JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+
+        <!-- Role Info Banner -->
+        <div id="roleBanner" class="bg-slate-800 text-white rounded-2xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-2">
+                <span id="roleBannerIcon" class="text-base">👀</span>
+                <span id="roleBannerText">Naka-<strong>Member View</strong> ka. Real-time mong nakikita ang records ng samahan.</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openChangePinModal()" id="changePinBtn" class="hidden text-amber-300 hover:text-amber-200 underline font-semibold">
+                    Palitan ang PIN
+                </button>
+                <button onclick="handleRoleButtonClick()" id="roleBannerAction" class="bg-white/15 hover:bg-white/25 px-3 py-1 rounded-lg font-bold text-amber-300 transition">
+                    Mag-login bilang Admin
+                </button>
+            </div>
+        </div>
+
+        <!-- Toast / Notification Banner -->
+        <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-medium flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+            <span id="toastIcon">✅</span>
+            <span id="toastMsg">Naka-save na!</span>
+        </div>
+
+        <!-- Project Title & Actions Bar -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-red-100 text-red-700 rounded-full">Active Project</span>
+                    <span id="projectDateBadge" class="text-xs text-slate-400 font-medium"></span>
+                </div>
+                <h2 id="currentProjectTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Ceiling Fan & Dojo Improvement</h2>
+                <p id="currentProjectDesc" class="text-xs sm:text-sm text-slate-500 mt-0.5">Listahan ng ambagan at gastos para sa gamit sa training.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="copySummaryToClipboard()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5">
+                    📋 Copy para sa GC
+                </button>
+                <button onclick="deleteCurrentProject()" id="deleteProjectBtn" class="hidden bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition" title="Burahin ang project">
+                    🗑️
+                </button>
+            </div>
+        </div>
+
+        <!-- Financial Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <!-- Total Collected -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Nakolekta</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">₱</span>
+                </div>
+                <div id="statCollected" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-2">₱0</div>
+                <p id="statPaidCount" class="text-xs text-slate-500 mt-1 font-medium">0 nakapagbigay</p>
+            </div>
+
+            <!-- Total Expenses -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Nagastos</span>
+                    <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">🧾</span>
+                </div>
+                <div id="statExpenses" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-2">₱0</div>
+                <p id="statExpenseCount" class="text-xs text-slate-500 mt-1 font-medium">0 biniling gamit</p>
+            </div>
+
+            <!-- Remaining Balance -->
+            <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Natitirang Pondo</span>
+                    <span class="w-8 h-8 rounded-lg bg-white/10 text-amber-400 flex items-center justify-center font-bold">💰</span>
+                </div>
+                <div id="statBalance" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-2">₱0</div>
+                <p class="text-xs text-slate-400 mt-1 font-medium">Cash on hand / Balance</p>
+            </div>
+        </div>
+
+        <!-- Expenses / Liquidation Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+                <div>
+                    <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                        <span>🧾</span> Mga Pinagkagastusan (Expenses)
+                    </h3>
+                    <p class="text-xs text-slate-500">Mga binili gamit ang pondo ng project na ito</p>
+                </div>
+                <button onclick="openExpenseModal()" id="addExpenseBtn" class="hidden bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition active:scale-95">
+                    + Magdagdag ng Gastos
+                </button>
+            </div>
+            <div id="expenseList" class="divide-y divide-slate-100">
+                <!-- Expenses injected by JS -->
+            </div>
+        </section>
+
+        <!-- Contributions Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 space-y-3 bg-slate-50/60">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                            <span>👨‍👩‍👧‍👦</span> Listahan ng mga Magulang (Contributions)
+                        </h3>
+                        <p id="memberSectionSubtitle" class="text-xs text-slate-500">Real-time listahan ng mga nakapag-ambag at to follow</p>
+                    </div>
+                    <button onclick="openMemberModal()" id="addMemberBtn" class="hidden bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
+                        + Magdagdag ng Parent
+                    </button>
+                </div>
+
+                <!-- Search and Filter Controls -->
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                        <input type="text" id="searchInput" oninput="renderMembers()" placeholder="Hanapin ang pangalan ng magulang..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500">
+                    </div>
+                    <div class="flex gap-1 bg-slate-200/70 p-1 rounded-xl text-xs font-semibold">
+                        <button onclick="setFilter('all')" id="filter-all" class="filter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition">Lahat</button>
+                        <button onclick="setFilter('paid')" id="filter-paid" class="filter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Paid</button>
+                        <button onclick="setFilter('partial')" id="filter-partial" class="filter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">To Follow</button>
+                        <button onclick="setFilter('unpaid')" id="filter-unpaid" class="filter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Wala Pa</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Member Rows -->
+            <div id="memberList" class="divide-y divide-slate-100">
+                <!-- Members injected by JS -->
+            </div>
+        </section>
+
+        <!-- Reset Data Option (Admin Only) -->
+        <div id="resetDataContainer" class="hidden text-center pt-2 space-y-2">
+            <div>
+                <button onclick="openSheetsConfigModal()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline">
+                    📊 Ikonekta / Palitan ang Google Sheets Web App URL
+                </button>
+            </div>
+            <div>
+                <button onclick="openResetConfirmModal()" class="text-xs text-slate-400 hover:text-slate-600 underline">
+                    Ibalik sa original na listahan mula sa notebook
+                </button>
+            </div>
+        </div>
+
+        <!-- Creator Brand Footer -->
+        <footer class="pt-6 pb-2 text-center">
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-xs text-[11px] text-slate-500">
+                <span>Created by</span>
+                <span class="font-extrabold text-slate-800 tracking-tight">Digitera Levi</span>
+            </div>
+        </footer>
+    </main>
+
+    <!-- MODAL: Google Sheets Setup -->
+    <div id="sheetsConfigModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-900">📊 Google Sheets Sync Setup</h3>
+                <button onclick="closeModal('sheetsConfigModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                I-paste dito ang <strong>Google Apps Script Web App URL</strong> para sa Vercel deployment. Ang Google Sheet ay mananatiling private sa account mo, habang ang app view ay real-time na makikita ng lahat.
+            </p>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Web App URL (https://script.google.com/...)</label>
+                <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/..." class="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeModal('sheetsConfigModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveSheetsUrl()" class="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm">I-save & Mag-sync</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Admin PIN Login -->
+    <div id="adminLoginModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2">🔐 Admin Access</h3>
+                <button onclick="closeModal('adminLoginModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Ilagay ang <strong>Admin PIN</strong> para makapag-edit ng bayad, gastos, o makagawa ng bagong project.
+            </p>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Admin PIN</label>
+                <input type="password" id="adminPinInput" inputmode="numeric" maxlength="8" placeholder="Ilagay ang Admin PIN" class="w-full px-3.5 py-2.5 text-center tracking-widest font-bold text-lg border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                <p id="defaultPinHint" class="text-[11px] text-slate-400 mt-1.5 text-center hidden">Ilagay ang nakatakdang Admin PIN ng samahan.</p>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeModal('adminLoginModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button type="button" onclick="verifyAdminPin()" class="px-5 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm">Buksan Admin Mode</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Change Admin PIN -->
+    <div id="changePinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-900">🔑 Palitan ang Admin PIN</h3>
+                <button onclick="closeModal('changePinModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Bagong PIN (4-8 digits)</label>
+                <input type="text" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="Hal. 8899" class="w-full px-3.5 py-2.5 text-center tracking-widest font-bold text-lg border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeModal('changePinModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveNewPin()" class="px-5 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm">I-save ang PIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirm Reset -->
+    <div id="resetConfirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <h3 class="font-bold text-lg text-slate-900">⚠️ I-reset ang Data?</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Sigurado ka bang ibabalik sa original na listahan mula sa notebook? Mabubura ang mga bagong dagdag na project at updates para sa lahat.
+            </p>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeModal('resetConfirmModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Huwag muna</button>
+                <button type="button" onclick="resetToOriginalData()" class="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm">Oo, I-reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Add / Edit Member Contribution -->
+    <div id="memberModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="memberModalTitle" class="font-bold text-lg text-slate-900">I-update ang Ambag</h3>
+                <button onclick="closeModal('memberModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <input type="hidden" id="editMemberId">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Pangalan ng Magulang</label>
+                    <input type="text" id="memberNameInput" placeholder="Hal. Juan Dela Cruz" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Halaga (₱)</label>
+                        <input type="number" id="memberAmountInput" placeholder="0" min="0" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Petsa ng Bigay</label>
+                        <input type="text" id="memberDateInput" placeholder="Hal. Dec. 16" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Status</label>
+                    <select id="memberStatusInput" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-red-500">
+                        <option value="paid">✅ Paid / Nagbigay na</option>
+                        <option value="partial">⏳ To Follow / Kulang pa</option>
+                        <option value="unpaid">⚪ Wala pang bigay</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Notes (Optional)</label>
+                    <input type="text" id="memberNoteInput" placeholder="Hal. + to follow, GCash, etc." class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button type="button" id="deleteMemberBtn" onclick="deleteMember()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1.5">
+                    Burahin sa listahan
+                </button>
+                <div class="flex gap-2 ml-auto">
+                    <button type="button" onclick="closeModal('memberModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Cancel</button>
+                    <button type="button" onclick="saveMember()" class="px-5 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm">I-save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Add Expense -->
+    <div id="expenseModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-900">Magdagdag ng Pinagkagastusan</h3>
+                <button onclick="closeModal('expenseModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Item / Saan Ginastos</label>
+                    <input type="text" id="expenseItemInput" placeholder="Hal. Wall Fan, Tubig sa Training, etc." class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Halaga (₱)</label>
+                    <input type="number" id="expenseAmountInput" placeholder="0" min="1" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Detalye / Note (Optional)</label>
+                    <input type="text" id="expenseNoteInput" placeholder="Hal. Binili sa SM / Resibo #123" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeModal('expenseModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveExpense()" class="px-5 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm">Idagdag ang Gastos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Create New Project -->
+    <div id="newProjectModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2">🥋 Bagong Project ng Samahan</h3>
+                <button onclick="closeModal('newProjectModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Pangalan ng Project</label>
+                    <input type="text" id="newProjectTitle" placeholder="Hal. Tournament Uniforms, Dojo Mats, Christmas Party" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Maikling Paglalarawan</label>
+                    <input type="text" id="newProjectDesc" placeholder="Hal. Ambagan para sa laban sa Linggo" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 flex items-start gap-3">
+                    <input type="checkbox" id="copyParentsCheckbox" checked class="mt-1 w-4 h-4 accent-red-600 rounded">
+                    <label for="copyParentsCheckbox" class="text-xs text-slate-700 leading-relaxed cursor-pointer">
+                        <strong>Isama ang lahat ng 32 Karate Parents</strong> sa listahan ng bagong project (naka-set sa ₱0 lahat sa umpisa para mabilis mag-track).
+                    </label>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeModal('newProjectModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button type="button" onclick="createNewProject()" class="px-5 py-2 text-xs font-bold text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-xl shadow-sm">Gawin ang Project</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // GOOGLE SHEETS WEB APP URL (Ilagay dito ang Web App URL bago i-deploy sa Vercel)
+        // =========================================================================
+        const DEFAULT_GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbz72ZMSCGX3idEs9HKt17C8xQW3Xor3sevYG6y_ycPakZ-i2PlhoP11zK9BwAe9Cx_C/exec";
+
+        // Master list of all parents extracted from the handwritten sheets
+        const MASTER_PARENTS = [
+            "MAHA", "MEL", "KAT", "Dyra", "Jeanne", "RC", "Jhetty", "Dhang",
+            "Shara", "Jenny", "Cathy", "Monique", "April", "Rachel", "Leonardo",
+            "Mamerto", "Joseph", "Rebecca", "Alma", "Mhely", "Marian", "Ernesto",
+            "Ruffa", "Nancy", "Aurora", "Jemelyn", "Sheryl", "Mengie",
+            "MARICRIS", "EMILIE", "Mary Grace", "Gabing"
+        ];
+
+        // Initial seed data from your photos
+        const INITIAL_DATA = {
+            adminPin: "1234",
+            projects: [
+                {
+                    id: 'proj-ceiling-fan',
+                    title: 'Ceiling Fan & Dojo Gamit',
+                    description: 'Contribution for Ceiling Fan / Wall Fan (Target: ₱5,700) ng Karate Dojo.',
+                    createdAt: 'Nov - Dec',
+                    expenses: [],
+                    members: [
+                        { id: 'm1', name: 'MAHA', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm2', name: 'MEL', amount: 500, date: 'Dec. 12', status: 'paid', note: '' },
+                        { id: 'm3', name: 'KAT', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm4', name: 'Dyra', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm5', name: 'Jeanne', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm6', name: 'RC', amount: 1000, date: 'Nov. 20', status: 'paid', note: '' },
+                        { id: 'm7', name: 'Jhetty', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm8', name: 'Dhang', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm9', name: 'Shara', amount: 500, date: 'Dec. 10', status: 'paid', note: '' },
+                        { id: 'm10', name: 'Jenny', amount: 1000, date: 'Nov. 25', status: 'paid', note: '' },
+                        { id: 'm11', name: 'Cathy', amount: 1000, date: 'Nov. 26', status: 'paid', note: '' },
+                        { id: 'm12', name: 'Monique', amount: 100, date: '', status: 'partial', note: '+ to follow' },
+                        { id: 'm13', name: 'April', amount: 700, date: 'Nov. 24', status: 'paid', note: '' },
+                        { id: 'm14', name: 'Rachel', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm15', name: 'Leonardo', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm16', name: 'Mamerto', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm17', name: 'Joseph', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm18', name: 'Rebecca', amount: 500, date: 'December 1', status: 'paid', note: '' },
+                        { id: 'm19', name: 'Alma', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm20', name: 'Mhely', amount: 500, date: 'December 5', status: 'paid', note: '' },
+                        { id: 'm21', name: 'Marian', amount: 500, date: 'Nov. 24', status: 'paid', note: '' },
+                        { id: 'm22', name: 'Ernesto', amount: 500, date: 'December 15', status: 'paid', note: '' },
+                        { id: 'm23', name: 'Ruffa', amount: 510, date: 'Nov. 19', status: 'paid', note: '' },
+                        { id: 'm24', name: 'Nancy', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm25', name: 'Aurora', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm26', name: 'Jemelyn', amount: 1000, date: 'December 5', status: 'paid', note: '' },
+                        { id: 'm27', name: 'Sheryl', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm28', name: 'Mengie', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm29', name: 'MARICRIS', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm30', name: 'EMILIE', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm31', name: 'Mary Grace', amount: 0, date: '', status: 'unpaid', note: '' },
+                        { id: 'm32', name: 'Gabing', amount: 0, date: '', status: 'unpaid', note: '' }
+                    ]
+                },
+                {
+                    id: 'proj-litson',
+                    title: 'For Litson',
+                    description: 'Ambagan para sa Litson ng Karate Parents & Kids.',
+                    createdAt: 'Event Fund',
+                    expenses: [],
+                    members: [
+                        { id: 'l1', name: 'Ernesto', amount: 500, date: '', status: 'paid', note: '' },
+                        { id: 'l2', name: 'Jemelyn', amount: 500, date: '', status: 'paid', note: '' },
+                        { id: 'l3', name: 'Shara', amount: 500, date: '', status: 'paid', note: '' }
+                    ]
+                }
+            ]
+        };
+
+        // App State
+        let sharedData = JSON.parse(JSON.stringify(INITIAL_DATA));
+        let activeProjectId = 'proj-ceiling-fan';
+        let currentFilter = 'all';
+        let isAdmin = false;
+        let syncInterval = null;
+
+        async function hashPin(pin) {
+            const cleanPin = String(pin || '').trim();
+            if (!cleanPin) return '';
+            if (window.crypto && window.crypto.subtle) {
+                const msgBuffer = new TextEncoder().encode('karate-parents-salt:' + cleanPin);
+                const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                return 'sha256:' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            return 'plain:' + cleanPin;
+        }
+
+        function getSheetsUrl() {
+            return (localStorage.getItem('karate_google_sheets_url') || DEFAULT_GOOGLE_SHEETS_URL || '').trim();
+        }
+
+        async function initCloudSync() {
+            const url = getSheetsUrl();
+            if (!url) {
+                updateSyncStatus('Local Mode (Ilagay ang Google Sheets URL)', 'bg-amber-400');
+                const cached = localStorage.getItem('karate_local_backup');
+                if (cached) {
+                    try { sharedData = JSON.parse(cached); } catch (e) {}
+                }
+                renderAll();
+                return;
+            }
+
+            await fetchFromGoogleSheets(true);
+
+            // Auto-refresh every 15 seconds so members see live updates automatically
+            if (syncInterval) clearInterval(syncInterval);
+            syncInterval = setInterval(() => {
+                fetchFromGoogleSheets(false);
+            }, 15000);
+        }
+
+        async function fetchFromGoogleSheets(isInitial = false) {
+            const url = getSheetsUrl();
+            if (!url) return;
+
+            try {
+                if (isInitial) updateSyncStatus('Kinukuha ang data sa Google Sheets...', 'bg-amber-400 animate-pulse');
+                const response = await fetch(url);
+                const result = await response.json();
+
+                if (result && result.status === 'empty') {
+                    // First time setup: push initial notebook data to the Google Sheet
+                    await saveCloudState();
+                    return;
+                }
+
+                if (result && Array.isArray(result.projects)) {
+                    sharedData = result;
+                    localStorage.setItem('karate_local_backup', JSON.stringify(sharedData));
+                    if (!sharedData.projects.some(p => p.id === activeProjectId)) {
+                        activeProjectId = sharedData.projects[0]?.id || '';
+                    }
+                    updateSyncStatus('Live Sync • Google Sheets Connected', 'bg-emerald-400');
+                    renderAll();
+                }
+            } catch (error) {
+                console.error("Google Sheets fetch error:", error);
+                updateSyncStatus('Offline / Check Google Sheets URL', 'bg-rose-400');
+                if (isInitial) renderAll();
+            }
+        }
+
+        function updateSyncStatus(text, dotColorClass) {
+            const dot = document.getElementById('syncStatusDot');
+            const label = document.getElementById('syncStatusText');
+            if (dot) {
+                dot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
+            }
+            if (label) {
+                label.textContent = text;
+            }
+        }
+
+        async function saveCloudState() {
+            localStorage.setItem('karate_local_backup', JSON.stringify(sharedData));
+            renderAll();
+
+            const url = getSheetsUrl();
+            if (!url) return;
+
+            try {
+                updateSyncStatus('Sine-save sa Google Sheets...', 'bg-amber-400 animate-pulse');
+                // Use text/plain to prevent CORS preflight issues with Google Apps Script
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(sharedData)
+                });
+                const resJson = await response.json();
+                if (resJson && resJson.status === 'success') {
+                    updateSyncStatus('Live Sync • Google Sheets Connected', 'bg-emerald-400');
+                } else {
+                    throw new Error('Save failed');
+                }
+            } catch (e) {
+                console.error("Failed to save to Google Sheets:", e);
+                updateSyncStatus('May problema sa pag-save sa Sheet', 'bg-rose-400');
+                showToast('Hindi na-save sa Google Sheet. I-check ang URL.', '⚠️');
+            }
+        }
+
+        window.openSheetsConfigModal = function() {
+            if (!isAdmin) return;
+            document.getElementById('sheetsUrlInput').value = getSheetsUrl();
+            openModal('sheetsConfigModal');
+        };
+
+        window.saveSheetsUrl = async function() {
+            if (!isAdmin) return;
+            const url = document.getElementById('sheetsUrlInput').value.trim();
+            if (url) {
+                localStorage.setItem('karate_google_sheets_url', url);
+            } else {
+                localStorage.removeItem('karate_google_sheets_url');
+            }
+            closeModal('sheetsConfigModal');
+            await initCloudSync();
+            showToast('Na-update na ang Google Sheets connection!', '📊');
+        };
+
+        function getActiveProject() {
+            return sharedData.projects.find(p => p.id === activeProjectId) || sharedData.projects[0];
+        }
+
+        function formatPeso(num) {
+            return '₱' + Number(num || 0).toLocaleString('en-PH');
+        }
+
+        function showToast(msg, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+            }, 2600);
+        }
+
+        // Role & Admin PIN Logic
+        function updateRoleUI() {
+            const roleBtnLabel = document.getElementById('roleBtnLabel');
+            const roleToggleBtn = document.getElementById('roleToggleBtn');
+            const newProjectBtn = document.getElementById('newProjectBtn');
+            const addExpenseBtn = document.getElementById('addExpenseBtn');
+            const addMemberBtn = document.getElementById('addMemberBtn');
+            const deleteProjectBtn = document.getElementById('deleteProjectBtn');
+            const resetDataContainer = document.getElementById('resetDataContainer');
+            const changePinBtn = document.getElementById('changePinBtn');
+
+            const roleBanner = document.getElementById('roleBanner');
+            const roleBannerIcon = document.getElementById('roleBannerIcon');
+            const roleBannerText = document.getElementById('roleBannerText');
+            const roleBannerAction = document.getElementById('roleBannerAction');
+            const memberSectionSubtitle = document.getElementById('memberSectionSubtitle');
+
+            if (isAdmin) {
+                roleBtnLabel.textContent = 'Admin Mode';
+                roleToggleBtn.className = 'bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-300/40 font-bold text-xs px-3 py-2.5 rounded-xl transition active:scale-95 flex items-center gap-1.5';
+                roleToggleBtn.querySelector('span:first-child').textContent = '🔓';
+
+                newProjectBtn.classList.remove('hidden');
+                newProjectBtn.classList.add('flex');
+                addExpenseBtn.classList.remove('hidden');
+                addMemberBtn.classList.remove('hidden');
+                resetDataContainer.classList.remove('hidden');
+                changePinBtn.classList.remove('hidden');
+                deleteProjectBtn.style.display = sharedData.projects.length > 1 ? 'inline-flex' : 'none';
+
+                roleBanner.className = 'bg-emerald-900 text-white rounded-2xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm';
+                roleBannerIcon.textContent = '🔓';
+                roleBannerText.innerHTML = 'Naka-<strong>Admin Mode</strong> ka. Puwede kang mag-edit ng bayad, gastos, at magdagdag ng project.';
+                roleBannerAction.textContent = 'I-lock (Member View)';
+                roleBannerAction.className = 'bg-white/15 hover:bg-white/25 px-3 py-1 rounded-lg font-bold text-white transition';
+                memberSectionSubtitle.textContent = 'Pindutin ang pangalan para i-update ang bayad o status';
+            } else {
+                roleBtnLabel.textContent = 'Member View';
+                roleToggleBtn.className = 'bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs px-3 py-2.5 rounded-xl transition active:scale-95 flex items-center gap-1.5';
+                roleToggleBtn.querySelector('span:first-child').textContent = '👀';
+
+                newProjectBtn.classList.add('hidden');
+                newProjectBtn.classList.remove('flex');
+                addExpenseBtn.classList.add('hidden');
+                addMemberBtn.classList.add('hidden');
+                resetDataContainer.classList.add('hidden');
+                changePinBtn.classList.add('hidden');
+                deleteProjectBtn.style.display = 'none';
+
+                roleBanner.className = 'bg-slate-800 text-white rounded-2xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm';
+                roleBannerIcon.textContent = '👀';
+                roleBannerText.innerHTML = 'Naka-<strong>Member View</strong> ka (View-Only). Real-time mong nakikita ang records ng samahan.';
+                roleBannerAction.textContent = 'Mag-login bilang Admin';
+                roleBannerAction.className = 'bg-white/15 hover:bg-white/25 px-3 py-1 rounded-lg font-bold text-amber-300 transition';
+                memberSectionSubtitle.textContent = 'Real-time listahan ng mga nakapag-ambag at to follow';
+            }
+        }
+
+        window.handleRoleButtonClick = function() {
+            if (isAdmin) {
+                isAdmin = false;
+                renderAll();
+                showToast('Naka-lock na sa Member View.', '🔒');
+            } else {
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('defaultPinHint').classList.add('hidden');
+                openModal('adminLoginModal');
+                setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+            }
+        };
+
+        window.verifyAdminPin = async function() {
+            const entered = document.getElementById('adminPinInput').value.trim();
+            if (!entered) {
+                showToast('Ilagay muna ang Admin PIN.', '⚠️');
+                return;
+            }
+            const storedPin = String(sharedData.adminPin || '1234').trim();
+            const enteredHash = await hashPin(entered);
+            const isMatch = storedPin.startsWith('sha256:')
+                ? enteredHash === storedPin
+                : entered === storedPin;
+
+            if (isMatch) {
+                // Upgrade legacy plain-text PIN to hashed PIN automatically
+                if (!storedPin.startsWith('sha256:')) {
+                    sharedData.adminPin = enteredHash;
+                    await saveCloudState();
+                }
+                isAdmin = true;
+                closeModal('adminLoginModal');
+                renderAll();
+                showToast('Welcome Admin! Puwede ka nang mag-edit.', '🔓');
+            } else {
+                showToast('Maling PIN! Subukan ulit.', '❌');
+            }
+        };
+
+        document.getElementById('adminPinInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') window.verifyAdminPin();
+        });
+
+        window.openChangePinModal = function() {
+            if (!isAdmin) return;
+            document.getElementById('newPinInput').value = '';
+            openModal('changePinModal');
+        };
+
+        window.saveNewPin = async function() {
+            if (!isAdmin) return;
+            const newPin = document.getElementById('newPinInput').value.trim();
+            if (newPin.length < 4) {
+                showToast('Dapat 4 hanggang 8 digits ang PIN.', '⚠️');
+                return;
+            }
+            sharedData.adminPin = await hashPin(newPin);
+            closeModal('changePinModal');
+            await saveCloudState();
+            showToast('Napalitan na ang Admin PIN!', '🔑');
+        };
+
+        function renderAll() {
+            updateRoleUI();
+            renderTabs();
+            const proj = getActiveProject();
+            if (!proj) return;
+
+            document.getElementById('currentProjectTitle').textContent = proj.title;
+            document.getElementById('currentProjectDesc').textContent = proj.description || 'Project ng Karate Parents Association';
+            document.getElementById('projectDateBadge').textContent = proj.createdAt || '';
+
+            // Calculate totals
+            const totalCollected = proj.members.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+            const paidCount = proj.members.filter(m => Number(m.amount) > 0).length;
+            const totalExpenses = proj.expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+            const balance = totalCollected - totalExpenses;
+
+            document.getElementById('statCollected').textContent = formatPeso(totalCollected);
+            document.getElementById('statPaidCount').textContent = `${paidCount} sa ${proj.members.length} parents ang nakapagbigay`;
+            document.getElementById('statExpenses').textContent = formatPeso(totalExpenses);
+            document.getElementById('statExpenseCount').textContent = `${proj.expenses.length} nakalistang gastos`;
+
+            const balanceEl = document.getElementById('statBalance');
+            balanceEl.textContent = formatPeso(balance);
+            balanceEl.className = `text-2xl sm:text-3xl font-extrabold mt-2 ${balance < 0 ? 'text-rose-400' : 'text-amber-400'}`;
+
+            renderExpenses();
+            renderMembers();
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('projectTabs');
+            container.innerHTML = '';
+            sharedData.projects.forEach(proj => {
+                const isActive = proj.id === activeProjectId;
+                const btn = document.createElement('button');
+                btn.className = `px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+                    isActive
+                    ? 'bg-white text-red-700 shadow-sm'
+                    : 'text-white/80 hover:text-white hover:bg-white/10'
+                }`;
+                btn.innerHTML = `<span>🥋</span> ${proj.title}`;
+                btn.onclick = () => {
+                    activeProjectId = proj.id;
+                    renderAll();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderExpenses() {
+            const proj = getActiveProject();
+            const container = document.getElementById('expenseList');
+            if (!proj.expenses.length) {
+                container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Wala pang nakalistang gastos para sa project na ito.</div>`;
+                return;
+            }
+
+            container.innerHTML = proj.expenses.map(exp => `
+                <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+                    <div>
+                        <div class="font-bold text-sm text-slate-800">${exp.item}</div>
+                        ${exp.note ? `<div class="text-xs text-slate-500 mt-0.5">${exp.note}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-extrabold text-sm text-rose-600">-${formatPeso(exp.amount)}</span>
+                        ${isAdmin ? `<button onclick="deleteExpense('${exp.id}')" class="text-slate-300 hover:text-rose-600 p-1 transition" title="Burahin">✕</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.setFilter = function(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = 'filter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            });
+            document.getElementById(`filter-${filter}`).className = 'filter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition';
+            renderMembers();
+        };
+
+        window.renderMembers = function() {
+            const proj = getActiveProject();
+            const search = document.getElementById('searchInput').value.toLowerCase().trim();
+            const container = document.getElementById('memberList');
+
+            const filtered = proj.members.filter(m => {
+                const matchesSearch = m.name.toLowerCase().includes(search) || (m.note && m.note.toLowerCase().includes(search));
+                if (!matchesSearch) return false;
+                if (currentFilter === 'paid') return m.status === 'paid';
+                if (currentFilter === 'partial') return m.status === 'partial';
+                if (currentFilter === 'unpaid') return m.status === 'unpaid';
+                return true;
+            });
+
+            if (!filtered.length) {
+                container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Walang nahanap na pangalan sa filter na ito.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map((m) => {
+                let badge = '';
+                let rowBg = isAdmin ? 'hover:bg-slate-50 cursor-pointer' : '';
+                if (m.status === 'paid') {
+                    badge = `<span class="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-700 rounded-full">Paid</span>`;
+                } else if (m.status === 'partial') {
+                    badge = `<span class="px-2.5 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-800 rounded-full">To Follow</span>`;
+                    rowBg = isAdmin ? 'bg-amber-50/30 hover:bg-amber-50/60 cursor-pointer' : 'bg-amber-50/30';
+                } else {
+                    badge = `<span class="px-2.5 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-500 rounded-full">Wala pa</span>`;
+                }
+
+                const clickAttr = isAdmin ? `onclick="openMemberModal('${m.id}')"` : '';
+                const subText = [
+                    m.date ? `📅 ${m.date}` : '',
+                    m.note ? `📝 ${m.note}` : ''
+                ].filter(Boolean).join(' • ') || (isAdmin ? 'Pindutin para maglagay ng bayad' : 'Wala pang record');
+
+                return `
+                    <div ${clickAttr} class="p-3.5 sm:px-5 flex items-center justify-between gap-3 transition ${rowBg}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">
+                                ${m.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-slate-900 truncate flex items-center gap-2">
+                                    <span>${m.name}</span>
+                                    ${badge}
+                                </div>
+                                <div class="text-xs text-slate-500 truncate mt-0.5">
+                                    ${subText}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 flex items-center gap-2">
+                            <div class="font-extrabold text-sm sm:text-base ${m.amount > 0 ? 'text-emerald-600' : 'text-slate-300'}">
+                                ${formatPeso(m.amount)}
+                            </div>
+                            ${isAdmin ? '<span class="text-slate-300 text-xs">✏️</span>' : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        // Modal Controls
+        window.openModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        };
+
+        window.closeModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        // Member CRUD (Admin Only)
+        window.openMemberModal = function(memberId = null) {
+            if (!isAdmin) return;
+            const proj = getActiveProject();
+            if (memberId) {
+                const m = proj.members.find(x => x.id === memberId);
+                if (!m) return;
+                document.getElementById('memberModalTitle').textContent = `I-edit: ${m.name}`;
+                document.getElementById('editMemberId').value = m.id;
+                document.getElementById('memberNameInput').value = m.name;
+                document.getElementById('memberAmountInput').value = m.amount || '';
+                document.getElementById('memberDateInput').value = m.date || '';
+                document.getElementById('memberStatusInput').value = m.status || 'unpaid';
+                document.getElementById('memberNoteInput').value = m.note || '';
+                document.getElementById('deleteMemberBtn').style.display = 'inline-block';
+            } else {
+                document.getElementById('memberModalTitle').textContent = 'Magdagdag ng Parent';
+                document.getElementById('editMemberId').value = '';
+                document.getElementById('memberNameInput').value = '';
+                document.getElementById('memberAmountInput').value = '';
+                document.getElementById('memberDateInput').value = '';
+                document.getElementById('memberStatusInput').value = 'paid';
+                document.getElementById('memberNoteInput').value = '';
+                document.getElementById('deleteMemberBtn').style.display = 'none';
+            }
+            openModal('memberModal');
+        };
+
+        document.getElementById('memberAmountInput').addEventListener('input', function() {
+            const val = Number(this.value);
+            const statusSelect = document.getElementById('memberStatusInput');
+            if (val > 0 && statusSelect.value === 'unpaid') {
+                statusSelect.value = 'paid';
+            } else if (val === 0) {
+                statusSelect.value = 'unpaid';
+            }
+        });
+
+        window.saveMember = async function() {
+            if (!isAdmin) return;
+            const name = document.getElementById('memberNameInput').value.trim();
+            if (!name) {
+                showToast('Ilagay muna ang pangalan ng parent.', '⚠️');
+                return;
+            }
+            const id = document.getElementById('editMemberId').value;
+            const amount = Number(document.getElementById('memberAmountInput').value) || 0;
+            const date = document.getElementById('memberDateInput').value.trim();
+            const status = document.getElementById('memberStatusInput').value;
+            const note = document.getElementById('memberNoteInput').value.trim();
+
+            const proj = getActiveProject();
+            if (id) {
+                const idx = proj.members.findIndex(m => m.id === id);
+                if (idx !== -1) {
+                    proj.members[idx] = { ...proj.members[idx], name, amount, date, status, note };
+                }
+            } else {
+                proj.members.push({
+                    id: 'm-' + Date.now(),
+                    name, amount, date, status, note
+                });
+            }
+
+            closeModal('memberModal');
+            await saveCloudState();
+            showToast('Na-save na at nakikita na ng lahat!');
+        };
+
+        window.deleteMember = async function() {
+            if (!isAdmin) return;
+            const id = document.getElementById('editMemberId').value;
+            if (!id) return;
+            const proj = getActiveProject();
+            proj.members = proj.members.filter(m => m.id !== id);
+            closeModal('memberModal');
+            await saveCloudState();
+            showToast('Natanggal na sa listahan.', '🗑️');
+        };
+
+        // Expense CRUD (Admin Only)
+        window.openExpenseModal = function() {
+            if (!isAdmin) return;
+            document.getElementById('expenseItemInput').value = '';
+            document.getElementById('expenseAmountInput').value = '';
+            document.getElementById('expenseNoteInput').value = '';
+            openModal('expenseModal');
+        };
+
+        window.saveExpense = async function() {
+            if (!isAdmin) return;
+            const item = document.getElementById('expenseItemInput').value.trim();
+            const amount = Number(document.getElementById('expenseAmountInput').value) || 0;
+            const note = document.getElementById('expenseNoteInput').value.trim();
+
+            if (!item || amount <= 0) {
+                showToast('Ilagay ang item at tamang halaga.', '⚠️');
+                return;
+            }
+
+            const proj = getActiveProject();
+            proj.expenses.push({
+                id: 'exp-' + Date.now(),
+                item,
+                amount,
+                note
+            });
+
+            closeModal('expenseModal');
+            await saveCloudState();
+            showToast('Naidagdag na ang gastos!');
+        };
+
+        window.deleteExpense = async function(expId) {
+            if (!isAdmin) return;
+            const proj = getActiveProject();
+            proj.expenses = proj.expenses.filter(e => e.id !== expId);
+            await saveCloudState();
+            showToast('Nabura na ang gastos.', '🗑️');
+        };
+
+        // Project CRUD (Admin Only)
+        window.openNewProjectModal = function() {
+            if (!isAdmin) return;
+            document.getElementById('newProjectTitle').value = '';
+            document.getElementById('newProjectDesc').value = '';
+            document.getElementById('copyParentsCheckbox').checked = true;
+            openModal('newProjectModal');
+        };
+
+        window.createNewProject = async function() {
+            if (!isAdmin) return;
+            const title = document.getElementById('newProjectTitle').value.trim();
+            if (!title) {
+                showToast('Maglagay ng pangalan ng project.', '⚠️');
+                return;
+            }
+            const description = document.getElementById('newProjectDesc').value.trim();
+            const copyParents = document.getElementById('copyParentsCheckbox').checked;
+
+            const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const newProj = {
+                id: 'proj-' + Date.now(),
+                title,
+                description: description || 'Project ng Karate Parents Association',
+                createdAt: today,
+                expenses: [],
+                members: copyParents
+                    ? MASTER_PARENTS.map((name, i) => ({
+                        id: `mp-${Date.now()}-${i}`,
+                        name,
+                        amount: 0,
+                        date: '',
+                        status: 'unpaid',
+                        note: ''
+                    }))
+                    : []
+            };
+
+            sharedData.projects.push(newProj);
+            activeProjectId = newProj.id;
+            closeModal('newProjectModal');
+            await saveCloudState();
+            showToast(`Nagawa na ang "${title}"!`, '🥋');
+        };
+
+        window.deleteCurrentProject = async function() {
+            if (!isAdmin || sharedData.projects.length <= 1) return;
+            const proj = getActiveProject();
+            sharedData.projects = sharedData.projects.filter(p => p.id !== proj.id);
+            activeProjectId = sharedData.projects[0].id;
+            await saveCloudState();
+            showToast('Nabura na ang project.', '🗑️');
+        };
+
+        // Copy Summary for Messenger GC (Available to both Members & Admin)
+        window.copySummaryToClipboard = function() {
+            const proj = getActiveProject();
+            const totalCollected = proj.members.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+            const totalExpenses = proj.expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+            const balance = totalCollected - totalExpenses;
+
+            let text = `🥋 *KARATE PARENTS UPDATE*\n`;
+            text += `📌 *Project:* ${proj.title}\n\n`;
+            text += `✅ *MGA NAGBIGAY NA:*\n`;
+
+            const contributors = proj.members.filter(m => m.amount > 0);
+            if (contributors.length === 0) {
+                text += `- Wala pa\n`;
+            } else {
+                contributors.forEach((m, i) => {
+                    const details = [m.date, m.note].filter(Boolean).join(' - ');
+                    text += `${i + 1}. ${m.name} - ₱${m.amount.toLocaleString()}${details ? ` (${details})` : ''}\n`;
+                });
+            }
+
+            text += `\n💰 *Total Nakolekta:* ₱${totalCollected.toLocaleString()}\n`;
+
+            if (proj.expenses.length > 0) {
+                text += `\n🧾 *MGA PINAGKAGASTUSAN:*\n`;
+                proj.expenses.forEach(e => {
+                    text += `- ${e.item}: ₱${e.amount.toLocaleString()}${e.note ? ` (${e.note})` : ''}\n`;
+                });
+                text += `📉 *Total Nagastos:* ₱${totalExpenses.toLocaleString()}\n`;
+            }
+
+            text += `\n🏦 *Natitirang Pondo:* ₱${balance.toLocaleString()}\n`;
+
+            const unpaid = proj.members.filter(m => m.amount === 0);
+            if (unpaid.length > 0) {
+                text += `\n⏳ *Sa mga hindi pa nakakapag-abot:*\n`;
+                text += unpaid.map(m => m.name).join(', ') + `\n`;
+            }
+
+            text += `\nMaraming salamat po sa suporta para sa ating mga anak! 🙏🥋`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('Nakopya na! I-paste na lang sa Messenger GC.', '📋');
+        };
+
+        window.openResetConfirmModal = function() {
+            if (!isAdmin) return;
+            openModal('resetConfirmModal');
+        };
+
+        window.resetToOriginalData = async function() {
+            if (!isAdmin) return;
+            const currentPin = sharedData.adminPin || '1234';
+            sharedData = JSON.parse(JSON.stringify(INITIAL_DATA));
+            sharedData.adminPin = currentPin;
+            activeProjectId = 'proj-ceiling-fan';
+            closeModal('resetConfirmModal');
+            await saveCloudState();
+            showToast('Naibalik na sa original na listahan.', '🔄');
+        };
+
+        // Start app & cloud sync
+        window.onload = function() {
+            initCloudSync();
+        };
+    </script>
+</body>
+</html>

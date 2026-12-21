@@ -679,30 +679,33 @@
         }
 
         async function saveCloudState() {
-            localStorage.setItem('karate_local_backup', JSON.stringify(sharedData));
+            const payload = JSON.stringify(sharedData);
+            localStorage.setItem('karate_local_backup', payload);
             renderAll();
 
             const url = getSheetsUrl();
             if (!url) return;
 
             try {
-                updateSyncStatus('Sine-save sa Google Sheets...', 'bg-amber-400 animate-pulse');
+                updateSyncStatus('Sine-save sa Google Sheets / Drive...', 'bg-amber-400 animate-pulse');
                 // Use text/plain to prevent CORS preflight issues with Google Apps Script
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(sharedData)
+                    body: payload
                 });
                 const resJson = await response.json();
                 if (resJson && resJson.status === 'success') {
-                    updateSyncStatus('Live Sync • Google Sheets Connected', 'bg-emerald-400');
+                    updateSyncStatus('Live Sync • Google Sheets & Drive Connected', 'bg-emerald-400');
+                    // Refresh from server so local state gets the lightweight Drive URLs
+                    setTimeout(() => fetchFromGoogleSheets(false), 1500);
                 } else {
                     throw new Error('Save failed');
                 }
             } catch (e) {
                 console.error("Failed to save to Google Sheets:", e);
                 updateSyncStatus('May problema sa pag-save sa Sheet', 'bg-rose-400');
-                showToast('Hindi na-save sa Google Sheet. I-check ang URL.', '⚠️');
+                showToast('Hindi na-save sa Google Sheet. I-check ang Apps Script deployment.', '⚠️');
             }
         }
 
@@ -1125,7 +1128,7 @@
         };
 
         // Expense CRUD (Admin Only)
-        function compressImageFile(file, maxWidth = 480, quality = 0.55) {
+        function compressImageFile(file, maxWidth = 1000, quality = 0.78) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onerror = reject;

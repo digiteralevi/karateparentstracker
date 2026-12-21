@@ -596,6 +596,7 @@
         let currentFilter = 'all';
         let isAdmin = false;
         let syncInterval = null;
+        let isSaving = false;
         let tempReceiptPhoto = '';
         let tempItemPhoto = '';
 
@@ -637,6 +638,7 @@
         }
 
         async function fetchFromGoogleSheets(isInitial = false) {
+            if (isSaving) return;
             const url = getSheetsUrl();
             if (!url) return;
 
@@ -686,6 +688,7 @@
             const url = getSheetsUrl();
             if (!url) return;
 
+            isSaving = true;
             try {
                 updateSyncStatus('Sine-save sa Google Sheets / Drive...', 'bg-amber-400 animate-pulse');
                 // Use text/plain to prevent CORS preflight issues with Google Apps Script
@@ -698,14 +701,18 @@
                 if (resJson && resJson.status === 'success') {
                     updateSyncStatus('Live Sync • Google Sheets & Drive Connected', 'bg-emerald-400');
                     // Refresh from server so local state gets the lightweight Drive URLs
-                    setTimeout(() => fetchFromGoogleSheets(false), 1500);
+                    setTimeout(() => {
+                        isSaving = false;
+                        fetchFromGoogleSheets(false);
+                    }, 1500);
                 } else {
-                    throw new Error('Save failed');
+                    throw new Error(resJson && resJson.error ? resJson.error : 'Save failed');
                 }
             } catch (e) {
+                isSaving = false;
                 console.error("Failed to save to Google Sheets:", e);
                 updateSyncStatus('May problema sa pag-save sa Sheet', 'bg-rose-400');
-                showToast('Hindi na-save sa Google Sheet. I-check ang Apps Script deployment.', '⚠️');
+                showToast('Error: ' + (e.message || 'Hindi na-save sa Google Sheet.'), '⚠️');
             }
         }
 
